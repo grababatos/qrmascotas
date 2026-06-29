@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GRABABATOS · Generador de Placas QR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0B0B0B;--surf:#141414;--surf2:#1C1C1C;--border:#262626;
+  --gold:#C9922A;--gold-lt:#E8B84B;--emerald:#1A6B4A;
+  --text:#EDEAE4;--muted:#777;--pill:999px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:0 0 80px;}
+
+header{width:100%;display:flex;align-items:center;justify-content:center;
+  padding:22px 24px 20px;border-bottom:1px solid var(--border);flex-direction:column;gap:6px;}
+.logo{font-family:'Nunito',sans-serif;font-weight:900;font-size:22px;
+  letter-spacing:.06em;color:var(--gold-lt);}
+.logo span{color:var(--text);opacity:.4;}
+.tagline{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+
+.card{width:100%;max-width:520px;margin-top:36px;padding:0 20px;}
+
+.section-label{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.fields{display:flex;flex-direction:column;gap:14px;margin-bottom:28px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;}
+.field input,.field textarea{
+  background:var(--surf2);border:1px solid var(--border);border-radius:12px;
+  padding:12px 15px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;
+  outline:none;width:100%;transition:border-color .2s,box-shadow .2s;}
+.field input:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #C9922A18;}
+.field input::placeholder,.field textarea::placeholder{color:#444;}
+.field textarea{resize:vertical;min-height:72px;line-height:1.5;}
+
+.photo-zone{border:1.5px dashed var(--border);border-radius:14px;padding:20px;
+  text-align:center;cursor:pointer;transition:border-color .2s,background .2s;
+  position:relative;overflow:hidden;}
+.photo-zone:hover,.photo-zone.has-photo{border-color:var(--gold);background:#1A1A10;}
+.photo-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+#photo-preview{width:90px;height:90px;border-radius:50%;object-fit:cover;
+  border:2.5px solid var(--gold);margin:0 auto 10px;display:none;}
+.photo-icon{font-size:36px;margin-bottom:8px;}
+.photo-hint{font-size:12px;color:var(--muted);line-height:1.5;}
+.photo-hint strong{color:var(--text);display:block;margin-bottom:2px;}
+
+.btn-generate{width:100%;padding:16px;border-radius:var(--pill);border:none;
+  background:linear-gradient(135deg,var(--gold),var(--gold-lt));color:#000;
+  font-family:'Nunito',sans-serif;font-weight:900;font-size:16px;cursor:pointer;
+  letter-spacing:.02em;transition:filter .15s,transform .12s,box-shadow .2s;
+  box-shadow:0 4px 24px #C9922A40;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;}
+.btn-generate:hover{filter:brightness(1.08);box-shadow:0 6px 30px #C9922A55;}
+.btn-generate:active{transform:scale(.98);}
+
+/* ── RESULT ── */
+#result{width:100%;max-width:520px;margin-top:36px;padding:0 20px;display:none;}
+.result-box{background:var(--surf);border:1px solid var(--border);border-radius:20px;
+  padding:32px 28px;text-align:center;}
+.result-box h2{font-family:'Nunito',sans-serif;font-size:22px;font-weight:900;margin-bottom:6px;}
+.result-box h2 span{color:var(--gold-lt);}
+.result-desc{font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.6;}
+
+/* QR en puntos */
+#qr-wrap{
+  background:#fff;border-radius:16px;
+  width:220px;height:220px;
+  margin:0 auto 10px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 20px #0006;
+  padding:10px;
+}
+#qr-wrap svg{width:200px;height:200px;display:block;}
+
+/* selector de tamaño de punto */
+.dot-control{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-bottom:18px;font-size:12px;color:var(--muted);
+}
+.dot-control input[type=range]{
+  width:110px;accent-color:var(--gold);
+}
+.dot-val{
+  font-family:'Nunito',sans-serif;font-weight:700;
+  color:var(--gold-lt);font-size:13px;min-width:28px;
+}
+
+.url-box{background:var(--surf2);border:1px solid var(--border);border-radius:10px;
+  padding:10px 14px;font-size:11px;color:var(--muted);word-break:break-all;
+  margin-bottom:14px;text-align:left;line-height:1.5;}
+.url-box span{color:var(--gold-lt);font-family:monospace;}
+
+.action-row{display:flex;gap:10px;flex-wrap:wrap;}
+.btn-action{flex:1;min-width:130px;padding:12px 14px;border-radius:var(--pill);border:none;cursor:pointer;
+  font-family:'Nunito',sans-serif;font-weight:700;font-size:12.5px;
+  display:flex;align-items:center;justify-content:center;gap:6px;transition:filter .15s,transform .12s;}
+.btn-action:active{transform:scale(.97);}
+.btn-copy{background:var(--emerald);color:#fff;box-shadow:0 3px 12px #1A6B4A40;}
+.btn-copy:hover{filter:brightness(1.1);}
+.btn-svg{background:var(--gold);color:#000;box-shadow:0 3px 12px #C9922A40;}
+.btn-svg:hover{filter:brightness(1.08);}
+.btn-preview{background:var(--surf2);color:var(--text);border:1px solid var(--border);}
+.btn-preview:hover{border-color:var(--gold);color:var(--gold-lt);}
+.btn-new{width:100%;margin-top:14px;padding:11px;border-radius:var(--pill);
+  border:1px dashed var(--border);background:transparent;color:var(--muted);
+  font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;
+  cursor:pointer;transition:border-color .15s,color .15s;}
+.btn-new:hover{border-color:var(--gold);color:var(--gold-lt);}
+
+/* laser badge */
+.laser-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:#1a1208;border:1px solid #C9922A44;
+  border-radius:var(--pill);padding:5px 12px;
+  font-size:10px;font-weight:600;color:var(--gold);
+  letter-spacing:.08em;text-transform:uppercase;
+  margin-bottom:16px;
+}
+
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--emerald);color:#fff;padding:10px 24px;border-radius:var(--pill);
+  font-size:13px;font-weight:600;opacity:0;transition:opacity .22s,transform .22s;
+  pointer-events:none;z-index:999;white-space:nowrap;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.page-footer{margin-top:48px;font-size:11px;color:#444;text-align:center;padding:0 20px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GRABA<span>·</span>BATOS</div>
+  <div class="tagline">Generador de placas QR · Puntos para láser</div>
+</header>
+
+<div class="card">
+  <div class="section-label">🐾 Datos de la mascota</div>
+  <div class="fields">
+    <div class="field">
+      <label>Nombre de la mascota *</label>
+      <input id="f-nombre" type="text" placeholder="Ej: Max, Luna, Rocky…" maxlength="30"/>
+    </div>
+    <div class="field">
+      <label>Raza</label>
+      <input id="f-raza" type="text" placeholder="Ej: Golden Retriever, Gato Persa…" maxlength="50"/>
+    </div>
+    <div class="field">
+      <label>Edad</label>
+      <input id="f-edad" type="text" placeholder="Ej: 3 años, 8 meses…" maxlength="20"/>
+    </div>
+    <div class="field">
+      <label>Foto de la mascota</label>
+      <div class="photo-zone" id="photo-zone">
+        <input type="file" id="f-foto" accept="image/*" onchange="handlePhoto(event)"/>
+        <img id="photo-preview" src="" alt="Preview"/>
+        <div id="photo-placeholder">
+          <div class="photo-icon">📷</div>
+          <div class="photo-hint">
+            <strong>Subir foto de la mascota</strong>
+            JPG o PNG · se incrusta en la página
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">👤 Datos del dueño</div>
+  <div class="fields">
+    <div class="field">
+      <label>Nombre del dueño *</label>
+      <input id="f-dueno" type="text" placeholder="Ej: Carlos Ríos" maxlength="50"/>
+    </div>
+    <div class="field">
+      <label>Teléfono WhatsApp *</label>
+      <input id="f-tel" type="tel" placeholder="+51 999 000 111" maxlength="20"/>
+    </div>
+    <div class="field">
+      <label>Mensaje de ayuda (opcional)</label>
+      <textarea id="f-msg" placeholder="Ej: Si encontraste a Max, gracias por contactarme. 🙏"></textarea>
+    </div>
+  </div>
+
+  <button class="btn-generate" onclick="generate()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+    Generar QR en puntos
+  </button>
+</div>
+
+<!-- RESULTADO -->
+<div id="result">
+  <div class="result-box">
+    <h2>¡Placa lista para <span id="r-nombre">Max</span>! 🎉</h2>
+
+    <div class="laser-badge">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/><circle cx="4" cy="4" r="3"/><circle cx="20" cy="4" r="3"/><circle cx="4" cy="20" r="3"/></svg>
+      QR en puntos · apto para grabado láser
+    </div>
+
+    <p class="result-desc">Cada módulo es un círculo independiente. Descarga el SVG y abre directamente en LightBurn, RDWorks o Inkscape.</p>
+
+    <!-- Control tamaño de punto -->
+    <div class="dot-control">
+      <span>Tamaño punto</span>
+      <input type="range" id="dot-size" min="30" max="90" value="72" step="2" oninput="onDotChange()"/>
+      <span class="dot-val" id="dot-val">72%</span>
+    </div>
+
+    <div id="qr-wrap">
+      <!-- SVG generado aquí -->
+    </div>
+
+    <div class="url-box">URL: <span id="r-url"></span></div>
+
+    <div class="action-row">
+      <button class="btn-action btn-svg" onclick="downloadSVG()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar SVG láser
+      </button>
+      <button class="btn-action btn-copy" onclick="copyURL()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copiar URL
+      </button>
+      <button class="btn-action btn-preview" onclick="openPreview()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Ver página
+      </button>
+    </div>
+
+    <button class="btn-new" onclick="newPet()">+ Crear placa para otra mascota</button>
+  </div>
+</div>
+
+<div class="page-footer">
+  GRABABATOS · Grabado láser · Lima, Perú<br/>
+  <span style="color:#333">QR en puntos SVG · sin servidor · GitHub Pages</span>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   QR ENCODER — implementación mínima de QR Code versión 1-10
+   Basado en el estándar ISO 18004, suficiente para URLs cortas
+═══════════════════════════════════════════════════════════ */
+
+/* ── Tablas de campo de Galois GF(256) ── */
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+(function(){
+  let x=1;
+  for(let i=0;i<255;i++){
+    GF_EXP[i]=x; GF_LOG[x]=i;
+    x<<=1; if(x&256) x^=285;
+  }
+  for(let i=255;i<512;i++) GF_EXP[i]=GF_EXP[i-255];
+})();
+const gfMul=(a,b)=>a&&b?GF_EXP[(GF_LOG[a]+GF_LOG[b])%255]:0;
+function gfPolyMul(p,q){
+  const r=new Uint8Array(p.length+q.length-1);
+  for(let i=0;i<p.length;i++) for(let j=0;j<q.length;j++) r[i+j]^=gfMul(p[i],q[j]);
+  return r;
+}
+function gfPolyDiv(msg,gen){
+  let r=[...msg];
+  for(let i=0;i<msg.length-gen.length+1;i++){
+    const c=r[i]; if(!c) continue;
+    for(let j=1;j<gen.length;j++) r[i+j]^=gfMul(gen[j],c);
+  }
+  return r.slice(msg.length-gen.length+1);
+}
+function rsGen(nec){
+  let g=[1];
+  for(let i=0;i<nec;i++) g=gfPolyMul(g,[1,GF_EXP[i]]);
+  return g;
+}
+function rsEncode(data,nec){
+  const gen=rsGen(nec);
+  const msg=new Uint8Array(data.length+nec);
+  msg.set(data);
+  const rem=gfPolyDiv(Array.from(msg),Array.from(gen));
+  return new Uint8Array([...data,...rem]);
+}
+
+/* ── Codificación de bytes ── */
+function encodeData(text){
+  const bytes=new TextEncoder().encode(text);
+  const n=bytes.length;
+  // Mode indicator (byte=0100) + length (8 bits) + data + terminator
+  const bits=[];
+  const pushBits=(v,len)=>{ for(let i=len-1;i>=0;i--) bits.push((v>>i)&1); };
+  pushBits(0b0100,4);
+  pushBits(n,8);
+  bytes.forEach(b=>pushBits(b,8));
+  // terminator
+  for(let i=0;i<4&&bits.length<(getCapacityBits());i++) bits.push(0);
+  // pad to byte
+  while(bits.length%8) bits.push(0);
+  // pad codewords
+  const cap=getCapacityBits()/8;
+  const pads=[0xEC,0x11];
+  while(bits.length/8<cap){ const p=pads[(bits.length/8-n-2)%2]; pushBits(p,8); }
+  return bits;
+}
+
+/* Determina versión QR mínima para la longitud del texto */
+let qrVersion=1;
+// Capacidad en bytes (nivel M) por versión
+const CAP_M=[0,16,28,44,64,86,108,124,154,182,216,254];
+function getVersion(text){
+  const n=new TextEncoder().encode(text).length;
+  for(let v=1;v<=10;v++) if(CAP_M[v]>=n) return v;
+  return 10;
+}
+function getCapacityBits(){ return CAP_M[qrVersion]*8; }
+
+/* Número de codewords de corrección de errores por versión (nivel M) */
+const EC_PER_BLOCK_M=[0,10,16,26,18,24,16,18,22,22,26];
+const BLOCKS_M=       [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+
+function buildCodewords(text){
+  const bits=encodeData(text);
+  const bytes=new Uint8Array(bits.length/8);
+  for(let i=0;i<bytes.length;i++)
+    for(let b=0;b<8;b++) bytes[i]=(bytes[i]<<1)|bits[i*8+b];
+
+  const ecpb=EC_PER_BLOCK_M[qrVersion];
+  const nb=BLOCKS_M[qrVersion];
+  const totalDC=bytes.length;
+  const baseBS=Math.floor(totalDC/nb);
+  const extra=totalDC%nb;
+
+  const dcBlocks=[], ecBlocks=[];
+  let off=0;
+  for(let b=0;b<nb;b++){
+    const bs=baseBS+(b>=nb-extra?1:0);
+    const dc=bytes.slice(off,off+bs); off+=bs;
+    dcBlocks.push(dc);
+    ecBlocks.push(rsEncode(dc,ecpb).slice(dc.length));
+  }
+  // interleave
+  const out=[];
+  const maxDC=Math.max(...dcBlocks.map(b=>b.length));
+  for(let i=0;i<maxDC;i++) dcBlocks.forEach(b=>{ if(i<b.length) out.push(b[i]); });
+  for(let i=0;i<ecpb;i++) ecBlocks.forEach(b=>out.push(b[i]));
+  return out;
+}
+
+/* ── Construcción de la matriz ── */
+function makeMatrix(size){ return Array.from({length:size},()=>new Array(size).fill(null)); }
+
+function setFinder(mat,r,c){
+  for(let i=0;i<7;i++) for(let j=0;j<7;j++){
+    const v=(i===0||i===6||j===0||j===6)?1:(i>=2&&i<=4&&j>=2&&j<=4)?1:0;
+    mat[r+i][c+j]=v;
+  }
+  // separator
+  for(let k=-1;k<=7;k++){
+    if(r+k>=0&&r+k<mat.length){ if(c-1>=0) mat[r+k][c-1]=0; if(c+7<mat.length) mat[r+k][c+7]=0; }
+    if(c+k>=0&&c+k<mat.length){ if(r-1>=0) mat[r-1][c+k]=0; if(r+7<mat.length) mat[r+7][c+k]=0; }
+  }
+}
+
+function setTiming(mat,size){
+  for(let i=8;i<size-8;i++){
+    mat[6][i]=i%2===0?1:0;
+    mat[i][6]=i%2===0?1:0;
+  }
+}
+
+// Posiciones de alignment patterns por versión
+const ALIGN_POS=[
+  [],[],[6,18],[6,22],[6,26],[6,30],[6,34],
+  [6,22,38],[6,24,42],[6,28,46],[6,28,50]
+];
+function setAlignment(mat,size){
+  const pos=ALIGN_POS[qrVersion];
+  for(let r of pos) for(let c of pos){
+    if(mat[r][c]!==null) continue;
+    for(let dr=-2;dr<=2;dr++) for(let dc=-2;dc<=2;dc++){
+      const v=(Math.abs(dr)===2||Math.abs(dc)===2)?1:(dr===0&&dc===0)?1:0;
+      mat[r+dr][c+dc]=v;
+    }
+  }
+}
+
+function setFormatInfo(mat,size,maskN){
+  // Format string para nivel M + mask
+  const FORMAT_STRINGS_M=[
+    0b101010000010010,0b101000100100101,0b101111001111100,0b101101101001011,
+    0b100010111111001,0b100000011001110,0b100111110010111,0b100101010100000,
+  ];
+  const fs=FORMAT_STRINGS_M[maskN];
+  const bits=[];
+  for(let i=14;i>=0;i--) bits.push((fs>>i)&1);
+  // place around finder patterns
+  let idx=0;
+  for(let i=0;i<=5;i++) mat[8][i]=bits[idx++];
+  mat[8][7]=bits[idx++]; mat[8][8]=bits[idx++]; mat[7][8]=bits[idx++];
+  for(let i=5;i>=0;i--) mat[i][8]=bits[idx++];
+  idx=0;
+  for(let i=size-1;i>=size-8;i--) mat[8][i]=bits[idx++];
+  mat[size-8][8]=1; // dark module
+  for(let i=size-7;i<size;i++) mat[i][8]=bits[idx++];
+}
+
+function applyMask(mat,size,maskN){
+  const cond=[
+    (r,c)=>(r+c)%2===0,
+    (r,c)=>r%2===0,
+    (r,c)=>c%3===0,
+    (r,c)=>(r+c)%3===0,
+    (r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0,
+    (r,c)=>((r*c)%2+(r*c)%3)===0,
+    (r,c)=>((r*c)%2+(r*c)%3)%2===0,
+    (r,c)=>((r+c)%2+(r*c)%3)%2===0,
+  ];
+  const fn=cond[maskN];
+  for(let r=0;r<size;r++) for(let c=0;c<size;c++)
+    if(mat[r][c]!==null&&mat[r][c]<2) mat[r][c]^=(fn(r,c)?1:0);
+}
+
+function placeData(mat,size,codewords){
+  const bits=[];
+  codewords.forEach(b=>{ for(let i=7;i>=0;i--) bits.push((b>>i)&1); });
+  // remainder bits
+  const REM=[0,0,7,7,7,7,7,0,0,0];
+  for(let i=0;i<REM[qrVersion];i++) bits.push(0);
+
+  let idx=0;
+  let up=true;
+  for(let right=size-1;right>=1;right-=2){
+    if(right===6) right=5;
+    for(let vert=0;vert<size;vert++){
+      const r=up?size-1-vert:vert;
+      for(let lr=0;lr<2;lr++){
+        const c=right-lr;
+        if(mat[r][c]===null){
+          mat[r][c]=idx<bits.length?bits[idx++]:0;
+        }
+      }
+    }
+    up=!up;
+  }
+}
+
+function buildQRMatrix(text){
+  qrVersion=getVersion(text);
+  const size=qrVersion*4+17;
+  const mat=makeMatrix(size);
+
+  setFinder(mat,0,0);
+  setFinder(mat,0,size-7);
+  setFinder(mat,size-7,0);
+  setTiming(mat,size);
+  if(qrVersion>1) setAlignment(mat,size);
+
+  // reserve format areas
+  for(let i=0;i<9;i++){
+    if(mat[8][i]===null) mat[8][i]=2;
+    if(mat[i][8]===null) mat[i][8]=2;
+  }
+  for(let i=size-8;i<size;i++){
+    if(mat[8][i]===null) mat[8][i]=2;
+    if(mat[i][8]===null) mat[i][8]=2;
+  }
+
+  const cw=buildCodewords(text);
+  placeData(mat,size,cw);
+
+  // Use mask 2 (column % 3 == 0) — buena para densidad uniforme
+  const MASK=2;
+  setFormatInfo(mat,size,MASK);
+  applyMask(mat,size,MASK);
+
+  return {mat,size};
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SVG DOT RENDERER
+═══════════════════════════════════════════════════════════ */
+let lastURL='';
+let dotPct=0.72;
+
+function buildDotSVG(text, dotFraction){
+  const {mat,size}=buildQRMatrix(text);
+  const CELL=10; // 10 unidades por módulo → fácil de escalar
+  const total=size*CELL;
+  const r=(CELL*dotFraction)/2;
+
+  let circles='';
+  for(let row=0;row<size;row++){
+    for(let col=0;col<size;col++){
+      const v=mat[row][col];
+      if(v===1){
+        const cx=col*CELL+CELL/2;
+        const cy=row*CELL+CELL/2;
+        circles+=`<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}"/>`;
+      }
+    }
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 ${total} ${total}"
+  width="${total}" height="${total}"
+  shape-rendering="geometricPrecision">
+  <rect width="${total}" height="${total}" fill="white"/>
+  <g fill="black">${circles}</g>
+</svg>`;
+}
+
+function renderQR(){
+  if(!lastURL) return;
+  const wrap=document.getElementById('qr-wrap');
+  const svg=buildDotSVG(lastURL, dotPct);
+  const blob=new Blob([svg],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(blob);
+  const img=document.createElement('img');
+  img.style.cssText='width:200px;height:200px;display:block;';
+  img.onload=()=>URL.revokeObjectURL(url);
+  img.src=url;
+  wrap.innerHTML='';
+  wrap.appendChild(img);
+}
+
+function onDotChange(){
+  dotPct=parseInt(document.getElementById('dot-size').value)/100;
+  document.getElementById('dot-val').textContent=
+    Math.round(dotPct*100)+'%';
+  renderQR();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FOTO
+═══════════════════════════════════════════════════════════ */
+let photoB64='';
+function handlePhoto(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      const MAX=400;
+      const ratio=Math.min(MAX/img.width,MAX/img.height,1);
+      const W=Math.round(img.width*ratio),H=Math.round(img.height*ratio);
+      const canvas=document.createElement('canvas');
+      canvas.width=W;canvas.height=H;
+      canvas.getContext('2d').drawImage(img,0,0,W,H);
+      photoB64=canvas.toDataURL('image/jpeg',0.82);
+      const prev=document.getElementById('photo-preview');
+      prev.src=photoB64; prev.style.display='block';
+      document.getElementById('photo-placeholder').style.display='none';
+      document.getElementById('photo-zone').classList.add('has-photo');
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GENERATE
+═══════════════════════════════════════════════════════════ */
+function generate(){
+  const nombre=document.getElementById('f-nombre').value.trim();
+  const raza  =document.getElementById('f-raza').value.trim();
+  const edad  =document.getElementById('f-edad').value.trim();
+  const dueno =document.getElementById('f-dueno').value.trim();
+  const tel   =document.getElementById('f-tel').value.trim().replace(/\s/g,'');
+  const msg   =document.getElementById('f-msg').value.trim();
+
+  if(!nombre){ toast('⚠️ Escribe el nombre de la mascota'); return; }
+  if(!dueno) { toast('⚠️ Escribe el nombre del dueño');    return; }
+  if(!tel)   { toast('⚠️ Escribe el teléfono WhatsApp');    return; }
+
+  const id=nombre.toLowerCase().replace(/[^a-z0-9]/g,'')+'_'+Date.now().toString(36);
+  if(photoB64){ try{localStorage.setItem('pet_photo_'+id,photoB64);}catch(e){} }
+
+  const params=new URLSearchParams();
+  params.set('id',id); params.set('nombre',nombre);
+  if(raza) params.set('raza',raza);
+  if(edad) params.set('edad',edad);
+  params.set('dueno',dueno);
+  params.set('tel',tel.replace(/\D/g,''));
+  if(msg) params.set('msg',msg);
+
+  const base=window.location.href.replace(/\/[^\/]*$/,'')+'/mascota.html';
+  lastURL=base+'?'+params.toString();
+
+  document.getElementById('r-nombre').textContent=nombre;
+  document.getElementById('r-url').textContent=lastURL;
+
+  renderQR();
+
+  document.getElementById('result').style.display='block';
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════ */
+function downloadSVG(){
+  if(!lastURL){ toast('Genera primero el QR'); return; }
+  const nombre=document.getElementById('f-nombre').value.trim()||'mascota';
+  const svg=buildDotSVG(lastURL,dotPct);
+  const blob=new Blob([svg],{type:'image/svg+xml'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=nombre.toLowerCase().replace(/\s+/g,'-')+'-qr-laser.svg';
+  a.click();
+  toast('✅ SVG descargado — listo para LightBurn / Inkscape');
+}
+
+function copyURL(){
+  navigator.clipboard.writeText(lastURL)
+    .then(()=>toast('✅ URL copiada'))
+    .catch(()=>toast('Copia: '+lastURL));
+}
+
+function openPreview(){ window.open(lastURL,'_blank'); }
+
+function newPet(){
+  ['f-nombre','f-raza','f-edad','f-dueno','f-tel','f-msg'].forEach(id=>document.getElementById(id).value='');
+  photoB64='';
+  document.getElementById('photo-preview').style.display='none';
+  document.getElementById('photo-placeholder').style.display='block';
+  document.getElementById('photo-zone').classList.remove('has-photo');
+  document.getElementById('f-foto').value='';
+  document.getElementById('result').style.display='none';
+  lastURL='';
+  window.scrollTo({top:0,behavior:'smooth'});
+  document.getElementById('f-nombre').focus();
+}
+
+let toastT;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
